@@ -59,6 +59,7 @@ class GDPRAgent {
     };
 
     startMonitoring() {
+        console.log('[GDPR Agent] Starting monitoring');
         // Detect GDPR notices on page load
         this.detectGDPRNotice();
 
@@ -76,22 +77,14 @@ class GDPRAgent {
     }
 
     detectGDPRNotice() {
-        // Common GDPR notice patterns
+        console.log('[GDPR Agent] Detecting GDPR notice');
+
         const patterns = [
-            // ID-based selectors
-            '[id*="cookie"][id*="banner"]',
-            '[id*="consent"][id*="banner"]',
-            '[id*="gdpr"]',
-            '[id*="privacy"][id*="notice"]',
-            // Class-based selectors
-            '[class*="cookie"][class*="banner"]',
-            '[class*="consent"][class*="banner"]',
-            '[class*="gdpr"]',
-            '[class*="cookie"][class*="modal"]',
-            '[class*="privacy"][class*="notice"]',
-            // Common CMP frameworks
+            '.privacy-cp-wall',
+            '#didomi-consent-popup',
             '#onetrust-banner-sdk',
-            '.didomi-notice',
+            '#didomi-popup',
+            '#didomi-host',
             '#cookiebot',
             '.cky-consent-container',
             '.cc-window',
@@ -109,6 +102,7 @@ class GDPRAgent {
                 }
             }
         }
+        console.log('[GDPR Agent] No GDPR notice detected');
 
         return null;
     }
@@ -123,9 +117,8 @@ class GDPRAgent {
     }
 
     notifyUser() {
-        // Show subtle indicator
         const indicator = document.createElement('div');
-        indicator.id = 'gdpr-agent-indicator';
+        indicator.id = 'ai-agent-indicator';
         indicator.style.cssText = `
       position: fixed;
       top: 10px;
@@ -156,7 +149,7 @@ class GDPRAgent {
 
     showTrainingOverlay() {
         this.overlayElement = document.createElement('div');
-        this.overlayElement.id = 'gdpr-training-overlay';
+        this.overlayElement.id = 'ai-training-overlay';
         this.overlayElement.style.cssText = `
       position: fixed;
       top: 0;
@@ -212,8 +205,21 @@ class GDPRAgent {
     handleTrainingClick(e) {
         e.preventDefault();
         e.stopPropagation();
+        /**
+         * Normalize a target: if a span (or any descendant) inside a button is clicked,
+         *  the button should be the target.
+         */
+        let target = e.target;
+        if (target && target.nodeType === Node.ELEMENT_NODE) {
+            const el = /** @type {Element} */ (target);
+            if (el.tagName.toLowerCase() !== 'button' && el.role !== 'button') {
+                const btn = el.closest('button, a, [role="button"]');
+                if (btn) {
+                    target = btn;
+                }
+            }
+        }
 
-        const target = e.target;
         const interactionData = this.extractElementData(target);
 
         // Record interaction
@@ -304,6 +310,8 @@ class GDPRAgent {
 
     async executeWithAI(prompt) {
         try {
+            this.detectGDPRNotice();
+
             if (!this.detectedNotice) {
                 console.log('[GDPR Agent] No GDPR notice detected');
                 return;
@@ -316,14 +324,14 @@ class GDPRAgent {
 
             console.log('[GDPR Agent] Executing prompt:', prompt);
 
-
             // Analyze the notice
             const noticeStructure = this.analyzeNoticeStructure();
+
+            console.log('[GDPR Agent] Analyzed notice structure:', noticeStructure);
 
             const inputPrompt = `User request: "${prompt}" GDPR Notice Structure: ${JSON.stringify(noticeStructure, null, 2)} Provide step-by-step actions to fulfill this request.`
 
             const analysis = await this.session.prompt(inputPrompt);
-
 
             console.log('[GDPR Agent] AI Response:', analysis);
 
@@ -338,7 +346,7 @@ class GDPRAgent {
     }
 
     analyzeNoticeStructure() {
-        if (!this.detectedNotice) return {};
+        this.detectGDPRNotice();
 
         const buttons = Array.from(this.detectedNotice.querySelectorAll('button, [role="button"], a'))
             .map(btn => ({
@@ -440,7 +448,7 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
         agent.stopTraining();
         sendResponse({success: true});
     } else if (request.action === 'executeWithAI') {
-        agent.executeWithAI(request.prompt).then(() => console.log('[GDPR Agent] AI execution complete') );
+        agent.executeWithAI(request.prompt).then(() => console.log('[GDPR Agent] AI execution complete'));
         sendResponse({success: true});
     }
 });
