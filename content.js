@@ -1,5 +1,9 @@
-import { SYSTEM_PROMPT} from './lib';
-import { TrainingOverlay } from './lib';
+import {
+    SYSTEM_PROMPT,
+    TrainingOverlay,
+    NOTICE_PATTERNS,
+    ELEMENT_CLASSIFICATION,
+} from './lib';
 
 /**
  * GDPRAgent class for managing GDPR notices and executing commands with AI.
@@ -99,19 +103,7 @@ class GDPRAgent {
     detectGDPRNotice() {
         console.log('[GDPR Agent] Detecting GDPR notice');
 
-        const patterns = [
-            '.privacy-cp-wall',
-            '#didomi-consent-popup',
-            '#onetrust-banner-sdk',
-            '#didomi-popup',
-            '#didomi-host',
-            '#cookiebot',
-            '.cky-consent-container',
-            '.cc-window',
-            '[data-consent-manager]'
-        ];
-
-        for (const pattern of patterns) {
+        for (const pattern of NOTICE_PATTERNS) {
             const elements = document.querySelectorAll(pattern);
             for (const el of elements) {
                 if (this.isVisibleElement(el)) {
@@ -130,7 +122,7 @@ class GDPRAgent {
 
     /**
      * Check if an element is visible on the page.
-     * @param {Element} el - The element to check.
+     * @param {HTMLElement} el - The element to check.
      * @returns {boolean} True if the element is visible, false otherwise.
      */
     isVisibleElement(el) {
@@ -214,7 +206,7 @@ class GDPRAgent {
         const interactionData = this.extractElementData(target);
 
         /**
-         * Send interaction data to background script for processing.
+         * Send interaction data to a background script for processing.
          */
         chrome.runtime.sendMessage({
             action: 'recordInteraction',
@@ -295,16 +287,17 @@ class GDPRAgent {
      * @returns {string}
      */
     classifyElement(element) {
-        const text = element.textContent.toLowerCase();
-        const attrs = JSON.stringify(element.attributes).toLowerCase();
+        const text = (element.textContent || '').toLowerCase();
+        // Serialize attributes into a single string for simple regex testing
+        const attrsArray = element.attributes ? Array.from(element.attributes).map(a => `${a.name}=${a.value}`) : [];
+        const attrs = attrsArray.join(' ').toLowerCase();
 
-        if (text.match(/accept|agree|allow|consent|ok/)) return 'accept-all';
-        if (text.match(/reject|decline|disagree|deny/)) return 'reject-all';
-        if (text.match(/configure|manage|customize|settings|preferences/)) return 'configure';
-        if (text.match(/save|confirm|apply/)) return 'save';
-        if (text.match(/purpose|category/)) return 'purpose';
-        if (text.match(/vendor|partner|provider/)) return 'vendor';
-        if (attrs.match(/checkbox|toggle|switch/)) return 'toggle';
+        for (const rule of ELEMENT_CLASSIFICATION) {
+            const haystack = rule.target === 'attrs' ? attrs : text;
+            if (rule.pattern.test(haystack)) {
+                return rule.type;
+            }
+        }
 
         return 'unknown';
     }
@@ -413,7 +406,7 @@ class GDPRAgent {
 
     /**
      * Execute a list of actions.
-     * @param {Array<{action: string, selector: string, description: string}>} actions - The list of actions to execute.
+     * @param {Array<{action: string, selector: string, description: string, direction?: string, duration?: number, state?: boolean}>} actions - The list of actions to execute.
      * @returns {Promise<void>}
      */
     async executeActions(actions) {
@@ -442,7 +435,7 @@ class GDPRAgent {
     }
 
     /**
-     * Click an element by selector.
+     * Click an element by a selector.
      * @param selector
      * @returns {Promise<void>}
      */
