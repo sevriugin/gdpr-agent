@@ -52,7 +52,7 @@ async function executePrompt(prompt) {
         chrome.tabs.sendMessage(tab.id, {
             action: 'executeWithAI',
             prompt: prompt
-        }, (response) => {
+        }, () => {
             if (chrome.runtime.lastError) {
                 showStatus('Extension not loaded on this page. Try refreshing.', 'error');
                 return;
