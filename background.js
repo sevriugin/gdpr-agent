@@ -83,6 +83,17 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
             sendResponse({trainingData: data.trainingData || []});
         });
         return true;
+    } else if (request.action === 'setBadge') {
+        // Handle badge updates from content script (MV3 uses chrome.action)
+        const tabId = sender.tab?.id;
+        if (tabId != null) {
+            const text = request.show ? '᠅' : '';
+            // Set background color once; harmless to call multiple times
+            chrome.action.setBadgeBackgroundColor({ color: '#820', tabId });
+            chrome.action.setBadgeTextColor({ color: '#FFF', tabId});
+            chrome.action.setBadgeText({ text, tabId });
+        }
+        // No async response needed
     }
 });
 

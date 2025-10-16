@@ -22,7 +22,7 @@ class GDPRAgent {
     }
 
     async initialize() {
-        // Check if AI is available
+        // Check if in-browser AI is available
         if ('LanguageModel' in window && typeof window.LanguageModel === 'function') {
             this.params = {
                 initialPrompts: [
@@ -57,6 +57,19 @@ class GDPRAgent {
         }
         this.session = null;
     };
+
+    /**
+     * Display a badge with the text 'gdpr' over the browser action icon
+     */
+    setBadge = show => {
+        try {
+            // Content scripts cannot access chrome.action directly; delegate to background.
+            chrome.runtime.sendMessage({ action: 'setBadge', show });
+        } catch (e) {
+            console.warn('[GDPR Agent] Failed to request badge update:', e);
+        }
+    }
+
 
     startMonitoring() {
         console.log('[GDPR Agent] Starting monitoring');
@@ -97,12 +110,13 @@ class GDPRAgent {
                 if (this.isVisibleElement(el)) {
                     this.detectedNotice = el;
                     console.log('[GDPR Agent] GDPR notice detected:', el);
-                    this.notifyUser();
+                    this.setBadge(true);
                     return el;
                 }
             }
         }
         console.log('[GDPR Agent] No GDPR notice detected');
+        this.setBadge(false);
 
         return null;
     }
@@ -116,26 +130,6 @@ class GDPRAgent {
             el.offsetHeight > 0;
     }
 
-    notifyUser() {
-        const indicator = document.createElement('div');
-        indicator.id = 'ai-agent-indicator';
-        indicator.style.cssText = `
-      position: fixed;
-      top: 10px;
-      right: 10px;
-      background: #4CAF50;
-      color: white;
-      padding: 8px 12px;
-      border-radius: 4px;
-      font-size: 12px;
-      z-index: 999999;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.2);
-    `;
-        indicator.textContent = 'GDPR Notice Detected';
-        document.body.appendChild(indicator);
-
-        setTimeout(() => indicator.remove(), 3000);
-    }
 
     startTraining() {
         this.showTrainingOverlay();
