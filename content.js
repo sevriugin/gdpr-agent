@@ -1,11 +1,12 @@
-import { SYSTEM_PROMPT } from './lib';
+import { SYSTEM_PROMPT} from './lib';
+import { TrainingOverlay } from './lib';
 
 /**
  * GDPRAgent class for managing GDPR notices and executing commands with AI.
  */
 class GDPRAgent {
     constructor() {
-        this.overlayElement = null;
+        this.overlayElement = new TrainingOverlay();
         this.detectedNotice = null;
         this.session = null;
         this.params = null;
@@ -63,7 +64,10 @@ class GDPRAgent {
     setBadge = show => {
         try {
             // Content scripts cannot access chrome.action directly; delegate to background.
-            chrome.runtime.sendMessage({ action: 'setBadge', show });
+            chrome.runtime.sendMessage({
+                action: 'setBadge',
+                show
+            }).then(() => console.log('[GDPR Agent] Badge updated'));
         } catch (e) {
             console.warn('[GDPR Agent] Failed to request badge update:', e);
         }
@@ -158,50 +162,14 @@ class GDPRAgent {
      * Show a training overlay with a banner.
      */
     showTrainingOverlay() {
-        this.overlayElement = document.createElement('div');
-        this.overlayElement.id = 'ai-training-overlay';
-        this.overlayElement.style.cssText = `
-      position: fixed;
-      top: 0;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      background: rgba(255, 0, 0, 0.05);
-      pointer-events: none;
-      z-index: 999998;
-      border: 3px solid red;
-    `;
-
-        const banner = document.createElement('div');
-        banner.style.cssText = `
-      position: fixed;
-      top: 0;
-      left: 0;
-      right: 0;
-      background: #f44336;
-      color: white;
-      padding: 12px;
-      text-align: center;
-      font-weight: bold;
-      z-index: 999999;
-      font-size: 14px;
-    `;
-        banner.textContent = '🔴 TRAINING MODE ACTIVE - Click GDPR elements to record';
-
-        document.body.appendChild(this.overlayElement);
-        document.body.appendChild(banner);
-        this.overlayElement.banner = banner;
+        this.overlayElement.add();
     }
 
     /**
      * Remove the training overlay and banner.
      */
     removeTrainingOverlay() {
-        if (this.overlayElement) {
-            this.overlayElement.banner?.remove();
-            this.overlayElement.remove();
-            this.overlayElement = null;
-        }
+        this.overlayElement.remove();
     }
 
     /**
