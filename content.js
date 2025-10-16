@@ -1,8 +1,8 @@
 import {
     SYSTEM_PROMPT,
-    TrainingOverlay,
     NOTICE_PATTERNS,
     ELEMENT_CLASSIFICATION,
+    TrainingOverlay,
 } from './lib';
 
 /**
