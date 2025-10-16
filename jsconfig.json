@@ -1,0 +1,11 @@
+{
+  "compilerOptions": {
+    "checkJs": false,
+    "types": ["chrome"]
+  },
+  "typeAcquisition": {
+    "enable": true,
+    "include": ["chrome"]
+  },
+  "include": ["**/*.js"]
+}

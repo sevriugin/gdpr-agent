@@ -1,0 +1,17 @@
+{
+  "name": "gdpr-agent",
+  "version": "1.0.0",
+  "private": true,
+  "description": "GDPR Privacy Agent Chrome Extension",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "devDependencies": {
+    "vite": "^5.4.8",
+    "vite-plugin-static-copy": "^1.0.5",
+    "@types/chrome": "^0.0.269"
+  }
+}
