@@ -78,9 +78,7 @@ class GDPRAgent {
 
         // Watch for dynamic notices
         const observer = new MutationObserver(() => {
-            if (!this.detectedNotice) {
-                this.detectGDPRNotice();
-            }
+            this.detectGDPRNotice();
         });
 
         observer.observe(document.body, {
